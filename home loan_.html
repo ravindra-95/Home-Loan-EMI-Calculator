@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Home Loan EMI Calculator — Pro</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+  body { background: linear-gradient(135deg, #667eea, #764ba2); min-height: 100vh; padding: 20px; }
+  .card { background: #fff; border-radius: 20px; padding: 40px; max-width: 950px; width: 100%; margin: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+  h1 { text-align: center; color: #333; margin-bottom: 5px; }
+  .subtitle { text-align: center; color: #888; margin-bottom: 25px; font-size: 14px; }
+  label { font-weight: 600; color: #555; display: block; margin-bottom: 8px; margin-top: 15px; font-size: 14px; }
+  input, select { width: 100%; padding: 12px 15px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 15px; outline: none; }
+  input:focus, select:focus { border-color: #667eea; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; }
+  .result { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; border-radius: 15px; padding: 25px; text-align: center; margin-top: 20px; }
+  .emi-amount { font-size: 34px; font-weight: bold; margin: 8px 0; }
+  .breakdown { font-size: 14px; line-height: 1.9; }
+  .savings { background: #dcfce7; color: #166534; border-radius: 10px; padding: 10px; margin-top: 12px; font-weight: 600; font-size: 14px; }
+  .savings:empty { display: none; }
+  .chart-bar { display: flex; height: 25px; border-radius: 12px; overflow: hidden; margin-top: 15px; }
+  .pBar { background: #4ade80; } .iBar { background: #f87171; }
+  .legend { display: flex; justify-content: center; gap: 20px; margin-top: 10px; font-size: 13px; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 5px; }
+
+  .prep-section { margin-top: 25px; border-top: 2px dashed #e0e0e0; padding-top: 15px; }
+  .prep-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto; gap: 10px; align-items: start; margin-bottom: 10px; }
+  .rate-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: start; margin-bottom: 10px; }
+  .prep-row .hint, .rate-row .hint { font-size: 11px; color: #999; margin-top: 4px; }
+  .btn { padding: 12px 20px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.3s; }
+  .btn-add { background: #667eea; color: #fff; }
+  .btn-add:hover { background: #5568d3; }
+  .btn-del { background: #fee2e2; color: #dc2626; padding: 8px 12px; font-size: 13px; }
+  .btn-del:hover { background: #fecaca; }
+  .btn-export { background: #16a34a; color: #fff; padding: 10px 16px; font-size: 14px; }
+  .btn-export:hover { background: #15803d; }
+  .prep-list div { background: #f3f4f6; padding: 8px 12px; border-radius: 8px; margin-top: 6px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+  .recurring-badge { background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+
+  .tabs { display: flex; gap: 10px; margin-top: 30px; }
+  .tab { flex: 1; padding: 12px; text-align: center; background: #f3f4f6; border-radius: 10px 10px 0 0; cursor: pointer; font-weight: 600; color: #666; border: 1px solid #e5e7eb; border-bottom: none; }
+  .tab.active { background: #667eea; color: #fff; }
+  .table-wrap { max-height: 450px; overflow: auto; border-radius: 0 12px 12px 12px; border: 1px solid #e5e7eb; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { background: #667eea; color: #fff; padding: 12px 8px; position: sticky; top: 0; text-align: right; z-index: 1; }
+  thead th:first-child, tbody td:first-child { text-align: left; }
+  tbody td { padding: 9px 8px; border-bottom: 1px solid #f0f0f0; text-align: right; color: #444; }
+  tbody tr:hover { background: #f8f9ff; }
+  .prep-cell { color: #16a34a; font-weight: 700; }
+  .year-row { background: #eef2ff; font-weight: 700; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } .prep-row, .rate-row { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🏠 Home Loan EMI Calculator — Pro</h1>
+  <p class="subtitle">Dated Part Payments • Dated Rate Changes • Actual Days / 365 Interest • CSV Export</p>
+
+  <div class="grid">
+    <div><label>Loan Amount (₹)</label><input type="number" id="amount" value="5000000" min="100000"></div>
+    <div><label>Interest Rate (% per year)</label><input type="number" id="rate" value="8.5" step="0.1" min="0.1"></div>
+    <div><label>Loan Tenure (years)</label><input type="number" id="years" value="20" min="1" max="40"></div>
+    <div>
+      <label>Loan Start Date</label>
+      <input type="date" id="startDate">
+      <div class="hint">First EMI is due one month later; month-end dates adjust to the last day of the month.</div>
+    </div>
+  </div>
+
+  <!-- Prepayments -->
+  <div class="prep-section">
+    <label style="margin-top:0">💰 Part Payments</label>
+    <div class="prep-row">
+      <div>
+        <input type="number" id="prepAmt" placeholder="Amount (₹)" min="1000">
+        <div class="hint">Min ₹1,000</div>
+      </div>
+      <div>
+        <input type="date" id="prepDate">
+        <div class="hint">Applied to principal on this date; accrued interest is paid with EMI.</div>
+      </div>
+      <div>
+        <select id="prepMode">
+          <option value="reduceTenure">Reduce Tenure</option>
+          <option value="reduceEmi">Reduce EMI</option>
+        </select>
+        <div class="hint">Effect of payment</div>
+      </div>
+      <div>
+        <select id="prepRepeat">
+          <option value="once">One-time</option>
+          <option value="yearly">Every Year 🔁</option>
+        </select>
+        <div class="hint">Repeat frequency</div>
+      </div>
+      <button class="btn btn-add" onclick="addPrepayment()">+ Add</button>
+    </div>
+    <div class="prep-list" id="prepList"></div>
+  </div>
+
+  <div class="prep-section">
+    <label style="margin-top:0">📈 Interest Rate Changes</label>
+    <div class="rate-row">
+      <div>
+        <input type="date" id="rateDate">
+        <div class="hint">New rate applies from this date</div>
+      </div>
+      <div>
+        <input type="number" id="newRate" placeholder="New annual rate (%)" min="0" step="0.01">
+        <div class="hint">EMI recalculates to keep the planned end date</div>
+      </div>
+      <button class="btn btn-add" onclick="addRateChange()">+ Add rate</button>
+    </div>
+    <div class="prep-list" id="rateList"></div>
+  </div>
+
+  <!-- Results -->
+  <div class="result">
+    <p>Starting Monthly EMI</p>
+    <div class="emi-amount" id="emi">₹0</div>
+    <div class="breakdown" id="breakdown"></div>
+    <div class="savings" id="savings"></div>
+    <div class="chart-bar">
+      <div class="pBar" id="pBar" style="width:50%"></div>
+      <div class="iBar" id="iBar" style="width:50%"></div>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:#4ade80"></span>Principal</span>
+      <span><span class="dot" style="background:#f87171"></span>Interest</span>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('monthly', this)">📅 Dated Schedule</div>
+    <div class="tab" onclick="switchTab('yearly', this)">📊 Yearly Summary</div>
+  </div>
+  <div style="margin-bottom:10px; text-align:right;">
+    <button class="btn btn-export" onclick="exportCSV()">⬇ Export CSV (current view)</button>
+  </div>
+  <div class="table-wrap">
+    <table id="monthlyTable">
+      <thead><tr>
+        <th>Date</th><th>Activity</th><th>EMI Paid</th><th>Part Payment</th><th>Interest Accrued</th><th>Principal Paid</th><th>Balance</th><th>Rate Used</th>
+      </tr></thead>
+      <tbody id="schedule"></tbody>
+    </table>
+    <table id="yearlyTable" style="display:none">
+      <thead><tr>
+        <th>Calendar Year</th><th>EMIs Paid</th><th>Part Payments</th><th>Interest Accrued</th><th>Principal Paid</th><th>Year-End Balance</th>
+      </tr></thead>
+      <tbody id="yearlyBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let prepayments = [];
+let rateChanges = [];
+let monthlyData = [];
+let yearlyData = [];
+let currentView = 'monthly';
+const fmt = value => '₹' + Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const formatRate = value => Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + '%';
+const DAY_MS = 86400000;
+const EPSILON = 0.005;
+const FLOAT_TOLERANCE = 1e-7;
+
+function makeUTCDate(year, monthIndex, day) {
+  const date = new Date(0);
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCFullYear(year, monthIndex, day);
+  return date;
+}
+
+function parseDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = makeUTCDate(year, month - 1, day);
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return date;
+}
+
+function dateString(date) {
+  return `${String(date.getUTCFullYear()).padStart(4, '0')}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+}
+
+function addMonths(dateValue, count) {
+  const original = parseDate(dateValue);
+  const firstOfTarget = makeUTCDate(original.getUTCFullYear(), original.getUTCMonth() + count, 1);
+  const targetYear = firstOfTarget.getUTCFullYear();
+  const targetMonth = firstOfTarget.getUTCMonth();
+  const lastDay = makeUTCDate(targetYear, targetMonth + 1, 0).getUTCDate();
+  return dateString(makeUTCDate(targetYear, targetMonth, Math.min(original.getUTCDate(), lastDay)));
+}
+
+function daysBetween(start, end) {
+  return (parseDate(end).getTime() - parseDate(start).getTime()) / DAY_MS;
+}
+
+function getLoanTerms() {
+  const startDate = document.getElementById('startDate').value;
+  const years = Number(document.getElementById('years').value);
+  if (!parseDate(startDate) || !Number.isInteger(years) || years < 1 || years > 40) return null;
+  const dueDates = Array.from({ length: years * 12 }, (_, index) => addMonths(startDate, index + 1));
+  return { startDate, dueDates, endDate: dueDates[dueDates.length - 1] };
+}
+
+const today = new Date();
+document.getElementById('startDate').value =
+  `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+function addPrepayment() {
+  const amount = Number(document.getElementById('prepAmt').value);
+  const date = document.getElementById('prepDate').value;
+  const terms = getLoanTerms();
+  if (!Number.isFinite(amount) || amount < 1000 || !parseDate(date) || !terms ||
+      date < terms.startDate || date > terms.endDate) {
+    alert('Enter a valid amount (min ₹1,000) and a date within the loan period.');
+    return;
+  }
+  prepayments.push({
+    date,
+    amount,
+    mode: document.getElementById('prepMode').value,
+    repeat: document.getElementById('prepRepeat').value
+  });
+  prepayments.sort((a, b) => a.date.localeCompare(b.date));
+  document.getElementById('prepAmt').value = '';
+  document.getElementById('prepDate').value = '';
+  renderPrepayments();
+  calculate();
+}
+
+function removePrepayment(index) {
+  prepayments.splice(index, 1);
+  renderPrepayments();
+  calculate();
+}
+
+function renderPrepayments() {
+  document.getElementById('prepList').innerHTML = prepayments.map((payment, index) =>
+    `<div>
+      <span>${payment.date}${payment.repeat === 'yearly' ? ', then yearly' : ''}: <b>${fmt(payment.amount)}</b>
+        → ${payment.mode === 'reduceTenure' ? 'Reduce Tenure' : 'Reduce EMI'}
+        ${payment.repeat === 'yearly' ? '<span class="recurring-badge">RECURRING</span>' : ''}</span>
+      <button class="btn btn-del" onclick="removePrepayment(${index})">✕</button>
+    </div>`).join('');
+}
+
+function addRateChange() {
+  const date = document.getElementById('rateDate').value;
+  const rateInput = document.getElementById('newRate').value.trim();
+  const rate = Number(rateInput);
+  const terms = getLoanTerms();
+  if (!parseDate(date) || !terms || date <= terms.startDate || date > terms.endDate ||
+      !rateInput || !Number.isFinite(rate) || rate < 0 ||
+      rateChanges.some(change => change.date === date)) {
+    alert('Enter a valid rate and a unique effective date after the loan start and within the loan period.');
+    return;
+  }
+  rateChanges.push({ date, rate });
+  rateChanges.sort((a, b) => a.date.localeCompare(b.date));
+  document.getElementById('rateDate').value = '';
+  document.getElementById('newRate').value = '';
+  renderRateChanges();
+  calculate();
+}
+
+function removeRateChange(index) {
+  rateChanges.splice(index, 1);
+  renderRateChanges();
+  calculate();
+}
+
+function renderRateChanges() {
+  document.getElementById('rateList').innerHTML = rateChanges.map((change, index) =>
+    `<div>
+      <span>Effective ${change.date}: <b>${formatRate(change.rate)}</b></span>
+      <button class="btn btn-del" onclick="removeRateChange(${index})">✕</button>
+    </div>`).join('');
+}
+
+function yearlySummary(map, year) {
+  if (!map.has(year)) {
+    map.set(year, { emi: 0, prepayment: 0, interest: 0, principal: 0, balance: null });
+  }
+  return map.get(year);
+}
+
+function accrueInterest(balance, annualRate, startDate, endDate) {
+  let cursor = parseDate(startDate);
+  const end = parseDate(endDate);
+  let total = 0;
+  const byYear = new Map();
+  while (cursor < end) {
+    const year = cursor.getUTCFullYear();
+    const nextYear = makeUTCDate(year + 1, 0, 1);
+    const segmentEnd = nextYear < end ? nextYear : end;
+    const days = (segmentEnd.getTime() - cursor.getTime()) / DAY_MS;
+    const interest = balance * (annualRate / 100) * days / 365;
+    total += interest;
+    byYear.set(year, (byYear.get(year) || 0) + interest);
+    cursor = segmentEnd;
+  }
+  return { total, byYear };
+}
+
+function debtAfterPayments(balance, accruedInterest, startDate, annualRate, dueDates, emi) {
+  let currentBalance = balance;
+  let interestDue = accruedInterest;
+  let previousDate = startDate;
+  for (const dueDate of dueDates) {
+    interestDue += accrueInterest(currentBalance, annualRate, previousDate, dueDate).total;
+    const payment = Math.min(emi, currentBalance + interestDue);
+    const interestPayment = Math.min(payment, interestDue);
+    interestDue -= interestPayment;
+    currentBalance = Math.max(0, currentBalance - (payment - interestPayment));
+    if (currentBalance < EPSILON + FLOAT_TOLERANCE) currentBalance = 0;
+    previousDate = dueDate;
+  }
+  return currentBalance + interestDue;
+}
+
+function solveEmi(balance, accruedInterest, startDate, annualRate, dueDates) {
+  if (!dueDates.length || balance + accruedInterest <= EPSILON) return 0;
+  let low = 0;
+  let high = Math.max(1, (balance + accruedInterest) / dueDates.length);
+  while (debtAfterPayments(balance, accruedInterest, startDate, annualRate, dueDates, high) > EPSILON) {
+    high *= 2;
+    if (!Number.isFinite(high)) throw new Error('Unable to calculate a finite EMI for the supplied loan values.');
+  }
+  for (let iteration = 0; iteration < 70; iteration++) {
+    const middle = (low + high) / 2;
+    if (debtAfterPayments(balance, accruedInterest, startDate, annualRate, dueDates, middle) > EPSILON) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
+}
+
+function getEvent(events, date) {
+  if (!events.has(date)) {
+    events.set(date, {
+      isStart: false,
+      isDue: false,
+      isYearBoundary: false,
+      rateChange: null,
+      prepaymentAmount: 0,
+      reduceEmi: false
+    });
+  }
+  return events.get(date);
+}
+
+function buildEvents(startDate, dueDates, rateChanges, paymentEntries) {
+  const events = new Map();
+  getEvent(events, startDate).isStart = true;
+  dueDates.forEach(date => { getEvent(events, date).isDue = true; });
+  rateChanges.forEach(change => { getEvent(events, change.date).rateChange = change.rate; });
+
+  const endDate = dueDates[dueDates.length - 1];
+  paymentEntries.forEach(payment => {
+    for (let yearOffset = 0; ; yearOffset += payment.repeat === 'yearly' ? 1 : 0) {
+      const date = addMonths(payment.date, yearOffset * 12);
+      if (date > endDate) break;
+      const event = getEvent(events, date);
+      event.prepaymentAmount += payment.amount;
+      event.reduceEmi = event.reduceEmi || payment.mode === 'reduceEmi';
+      if (payment.repeat !== 'yearly') break;
+    }
+  });
+
+  const startYear = parseDate(startDate).getUTCFullYear();
+  const endYear = parseDate(endDate).getUTCFullYear();
+  for (let year = startYear + 1; year <= endYear; year++) {
+    const boundary = dateString(makeUTCDate(year, 0, 1));
+    if (boundary <= endDate) getEvent(events, boundary).isYearBoundary = true;
+  }
+  return events;
+}
+
+function simulateLoan(principal, initialRate, dueDates, initialEmi, startDate, rateChanges, paymentEntries, collectRows) {
+  const events = buildEvents(startDate, dueDates, rateChanges, paymentEntries);
+  const years = new Map();
+  const monthlyRows = [];
+  const monthlyValues = [];
+  let balance = principal;
+  let accruedInterest = 0;
+  let annualRate = initialRate;
+  let emi = initialEmi;
+  let previousDate = startDate;
+  let totalInterest = 0;
+  let totalPaid = 0;
+  let payoffDate = '';
+  let payoffInstallments = 0;
+
+  for (const date of Array.from(events.keys()).sort()) {
+    if (balance + accruedInterest <= EPSILON + FLOAT_TOLERANCE) break;
+    const event = events.get(date);
+    const rateUsed = annualRate;
+    const accrued = accrueInterest(balance, rateUsed, previousDate, date);
+    accruedInterest += accrued.total;
+    totalInterest += accrued.total;
+    for (const [year, interest] of accrued.byYear) yearlySummary(years, year).interest += interest;
+    previousDate = date;
+
+    if (event.isYearBoundary) yearlySummary(years, parseDate(date).getUTCFullYear() - 1).balance = balance;
+
+    let needsRecalculation = false;
+    if (event.rateChange !== null) {
+      annualRate = event.rateChange;
+      needsRecalculation = true;
+    }
+
+    const prepayment = Math.min(event.prepaymentAmount, balance);
+    balance = Math.max(0, balance - prepayment);
+    if (prepayment > 0 && event.reduceEmi) needsRecalculation = true;
+
+    if (needsRecalculation) {
+      const remainingDates = dueDates.filter(dueDate => dueDate >= date);
+      emi = solveEmi(balance, accruedInterest, date, annualRate, remainingDates);
+    }
+
+    let emiPaid = 0;
+    let principalFromEmi = 0;
+    if (event.isDue) {
+      const debt = balance + accruedInterest;
+      emiPaid = date === dueDates[dueDates.length - 1] ? debt : Math.min(emi, debt);
+      const interestPayment = Math.min(emiPaid, accruedInterest);
+      accruedInterest = Math.max(0, accruedInterest - interestPayment);
+      principalFromEmi = Math.min(balance, Math.max(0, emiPaid - interestPayment));
+      balance = Math.max(0, balance - principalFromEmi);
+      payoffInstallments++;
+    }
+    if (balance < EPSILON + FLOAT_TOLERANCE) balance = 0;
+    if (accruedInterest < EPSILON + FLOAT_TOLERANCE) accruedInterest = 0;
+
+    const eventYear = parseDate(date).getUTCFullYear();
+    const summary = yearlySummary(years, eventYear);
+    summary.emi += emiPaid;
+    summary.prepayment += prepayment;
+    summary.principal += prepayment + principalFromEmi;
+    summary.balance = balance;
+    totalPaid += emiPaid + prepayment;
+
+    if (collectRows) {
+      const activity = [];
+      if (event.isStart) activity.push('Loan start');
+      if (event.rateChange !== null) activity.push(`Rate change to ${formatRate(annualRate)}`);
+      if (prepayment > 0) activity.push('Part payment');
+      if (event.isDue) activity.push('EMI due');
+      if (event.isYearBoundary) activity.push('Calendar-year boundary');
+      monthlyRows.push(`<tr>
+        <td>${date}</td>
+        <td>${activity.join('; ')}</td>
+        <td>${fmt(emiPaid)}</td>
+        <td class="${prepayment > 0 ? 'prep-cell' : ''}">${prepayment > 0 ? fmt(prepayment) : '-'}</td>
+        <td>${fmt(accrued.total)}</td>
+        <td>${fmt(prepayment + principalFromEmi)}</td>
+        <td>${fmt(balance)}</td>
+        <td>${formatRate(rateUsed)}</td></tr>`);
+      monthlyValues.push([date, activity.join('; '), emiPaid, prepayment, accrued.total, prepayment + principalFromEmi, balance, rateUsed]);
+    }
+
+    if (balance + accruedInterest <= EPSILON + FLOAT_TOLERANCE && !payoffDate) {
+      payoffDate = date;
+      if (event.isDue) payoffInstallments = dueDates.indexOf(date) + 1;
+    }
+  }
+
+  for (const summary of years.values()) {
+    if (summary.balance === null) summary.balance = balance;
+  }
+  const yearlyValues = Array.from(years.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([year, summary]) => [year, summary.emi, summary.prepayment, summary.interest, summary.principal, summary.balance]);
+  return { totalInterest, totalPaid, payoffDate, payoffInstallments, monthlyRows, monthlyValues, yearlyValues };
+}
+
+function clearResults(message) {
+  document.getElementById('emi').textContent = '—';
+  document.getElementById('breakdown').textContent = message;
+  document.getElementById('savings').textContent = '';
+  document.getElementById('schedule').innerHTML = '';
+  document.getElementById('yearlyBody').innerHTML = '';
+  document.getElementById('pBar').style.width = '50%';
+  document.getElementById('iBar').style.width = '50%';
+  monthlyData = [];
+  yearlyData = [];
+}
+
+function calculate() {
+  const principal = Number(document.getElementById('amount').value);
+  const rateInput = document.getElementById('rate').value.trim();
+  const annualRate = Number(rateInput);
+  const terms = getLoanTerms();
+  const error = !Number.isFinite(principal) || principal < 100000
+    ? 'Enter a loan amount of at least ₹100,000.'
+    : !rateInput || !Number.isFinite(annualRate) || annualRate < 0
+      ? 'Enter a valid annual interest rate.'
+      : !terms
+        ? 'Enter a valid start date and a loan tenure from 1 to 40 whole years.'
+        : rateChanges.some(change => change.date <= terms.startDate || change.date > terms.endDate)
+          ? 'Every rate-change date must be after the loan start and within the loan period.'
+          : prepayments.some(payment => payment.date < terms.startDate || payment.date > terms.endDate)
+            ? 'Every prepayment date must be within the loan period.'
+            : '';
+
+  if (error) {
+    clearResults(error);
+    return;
+  }
+
+  const dueDates = terms.dueDates;
+  const initialEmi = solveEmi(principal, 0, terms.startDate, annualRate, dueDates);
+  const baseline = simulateLoan(principal, annualRate, dueDates, initialEmi, terms.startDate, [], [], false);
+  const result = simulateLoan(principal, annualRate, dueDates, initialEmi, terms.startDate, rateChanges, prepayments, true);
+  document.getElementById('emi').textContent = fmt(initialEmi);
+  document.getElementById('breakdown').innerHTML =
+    `Total interest accrued: ${fmt(result.totalInterest)}<br>Total paid: ${fmt(result.totalPaid)}<br>Loan closes on ${result.payoffDate}`;
+
+  const interestSaved = Math.max(0, baseline.totalInterest - result.totalInterest);
+  const installmentsSaved = Math.max(0, dueDates.length - result.payoffInstallments);
+  document.getElementById('savings').textContent = interestSaved > 0.01 || installmentsSaved > 0
+    ? `You save ${fmt(interestSaved)} in interest${installmentsSaved > 0 ? ` and close ${installmentsSaved} EMI${installmentsSaved === 1 ? '' : 's'} earlier` : ''}.`
+    : '';
+
+  const totalPrincipal = Math.max(0, result.totalPaid - result.totalInterest);
+  const total = totalPrincipal + result.totalInterest;
+  const principalPercent = total > 0 ? totalPrincipal / total * 100 : 100;
+  document.getElementById('pBar').style.width = `${principalPercent}%`;
+  document.getElementById('iBar').style.width = `${100 - principalPercent}%`;
+  document.getElementById('schedule').innerHTML = result.monthlyRows.join('');
+  document.getElementById('yearlyBody').innerHTML = result.yearlyValues.map(row =>
+    `<tr>
+      <td>${row[0]}</td>
+      <td>${fmt(row[1])}</td>
+      <td class="${row[2] > 0 ? 'prep-cell' : ''}">${row[2] > 0 ? fmt(row[2]) : '-'}</td>
+      <td>${fmt(row[3])}</td>
+      <td>${fmt(row[4])}</td>
+      <td>${fmt(row[5])}</td></tr>`).join('');
+  monthlyData = result.monthlyValues;
+  yearlyData = result.yearlyValues;
+}
+
+function switchTab(view, tab) {
+  currentView = view;
+  document.getElementById('monthlyTable').style.display = view === 'monthly' ? '' : 'none';
+  document.getElementById('yearlyTable').style.display = view === 'yearly' ? '' : 'none';
+  document.querySelectorAll('.tab').forEach(item => item.classList.remove('active'));
+  tab.classList.add('active');
+}
+
+function exportCSV() {
+  const data = currentView === 'monthly' ? monthlyData : yearlyData;
+  if (!data.length) {
+    alert('There is no schedule to export.');
+    return;
+  }
+  const headers = currentView === 'monthly'
+    ? ['Date', 'Activity', 'EMI paid', 'Part payment', 'Interest accrued', 'Principal paid', 'Principal balance', 'Annual rate used (%)']
+    : ['Calendar year', 'EMIs paid', 'Part payments', 'Interest accrued', 'Principal paid', 'Year-end balance'];
+  const csv = [headers, ...data].map(row => row.map(value => {
+    const text = String(value);
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  }).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `home-loan-${currentView === 'monthly' ? 'dated' : 'yearly'}-schedule.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+document.querySelectorAll('#amount, #rate, #years, #startDate').forEach(input => {
+  input.addEventListener('input', calculate);
+  input.addEventListener('change', calculate);
+});
+
+calculate();
+</script>
+</body>
+</html>
+
